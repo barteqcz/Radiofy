@@ -1,0 +1,85 @@
+name: Build Radiofy iOS IPA
+
+# Radiofy unsigned iOS IPA build.
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned Radiofy IPA
+    # GitHub's Xcode 27 image (runs on macOS 27, arm64 only).
+    # If the label is rejected, check the runner-images repo for the current one.
+    runs-on: xcode-27
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (no code signing)
+        run: |
+          xcodebuild build \
+            -project Radiofy.xcodeproj \
+            -scheme Radiofy \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::Build did not produce an .app bundle"
+            exit 1
+          fi
+          echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry Radiofy.ipa Payload
+          ls -lh Radiofy.ipa
+
+      - name: Upload .ipa artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Radiofy-ipa
+          path: Radiofy.ipa
+          if-no-files-found: error
+
+
+  release:
+    name: Attach IPA to GitHub release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download IPA artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: Radiofy-ipa
+
+      - name: Attach IPA to GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: Radiofy.ipa
