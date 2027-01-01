@@ -1,4 +1,5 @@
 import SwiftUI
+import AVKit
 import MediaPlayer
 import UIKit
 
@@ -264,6 +265,10 @@ struct NowPlayingView: View {
                 .menuIndicator(.hidden)
                 .accessibilityLabel("Stream: \(player.currentStreamDetails ?? player.streamSelectionTitle)")
 
+                AirPlayButton()
+                    .frame(width: controlHeight, height: controlHeight)
+                    .glassEffect(.regular.interactive(), in: .circle)
+
                 Button { store.toggleFavorite(station.id) } label: {
                     Image(systemName: station.isFavorite ? "heart.fill" : "heart")
                         .font(.subheadline)
@@ -280,6 +285,19 @@ struct NowPlayingView: View {
     }
 }
 
+
+/// The system's AirPlay and output route picker.
+private struct AirPlayButton: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let view = AVRoutePickerView()
+        view.tintColor = .label
+        view.activeTintColor = .tintColor
+        view.prioritizesVideoDevices = false
+        return view
+    }
+
+    func updateUIView(_ view: AVRoutePickerView, context: Context) {}
+}
 
 private struct MarqueeText: View {
     let text: String
