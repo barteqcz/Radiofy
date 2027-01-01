@@ -290,8 +290,8 @@ struct NowPlayingView: View {
 private struct AirPlayButton: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let view = AVRoutePickerView()
-        view.tintColor = .label
-        view.activeTintColor = .tintColor
+        view.tintColor = .white
+        view.activeTintColor = .white
         view.prioritizesVideoDevices = false
         return view
     }
