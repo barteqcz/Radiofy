@@ -9,7 +9,6 @@ struct MiniPlayerView: View {
     @Environment(PlayerManager.self) private var player
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var swipeDirection: CGFloat = -1
 
     var namespace: Namespace.ID
     var landscapeMode = false
@@ -29,22 +28,10 @@ struct MiniPlayerView: View {
 
     private func stationContent(for station: Station) -> some View {
         HStack(spacing: 12) {
-            // Keep this flexible identity slot stable so the transport buttons never
-            // participate in the station-change transition or shift horizontally.
-            ZStack(alignment: .leading) {
-                stationIdentity(for: station)
-                    .id(station.id)
-                    .transition(
-                        .asymmetric(
-                            insertion: .offset(x: swipeDirection > 0 ? -40 : 40)
-                                .combined(with: .opacity),
-                            removal: .offset(x: swipeDirection > 0 ? 40 : -40)
-                                .combined(with: .opacity)
-                        )
-                    )
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .animation(.snappy(duration: 0.32), value: player.currentStationID)
+            // The flexible identity slot keeps the transport buttons in place.
+            stationIdentity(for: station)
+                .id(station.id)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             Button { player.togglePlayback() } label: {
                 Group {
@@ -72,25 +59,6 @@ struct MiniPlayerView: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: onOpen)
         .matchedTransitionSource(id: PlayerTransition.sourceID, in: namespace)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 24)
-                .onEnded { value in
-                    let horizontal = value.translation.width
-                    let vertical = value.translation.height
-                    guard abs(horizontal) >= 55,
-                          abs(horizontal) > abs(vertical) * 1.2 else { return }
-
-                    // Match Apple Music: swipe right for the previous item, left for the next.
-                    swipeDirection = horizontal > 0 ? 1 : -1
-                    withAnimation(.snappy(duration: 0.32)) {
-                        if horizontal > 0 {
-                            player.previous()
-                        } else {
-                            player.next()
-                        }
-                    }
-                }
-        )
     }
 
     /// Only the artwork and station text are replaced when changing stations.
