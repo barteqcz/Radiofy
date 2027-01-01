@@ -2,10 +2,8 @@ name: Build Radiofy iOS IPA
 
 # Radiofy unsigned iOS IPA build.
 on:
-  push:
-    branches: [main, master]
-    tags: ["v*"]
-  workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -68,7 +66,6 @@ jobs:
 
   release:
     name: Attach IPA to GitHub release
-    if: startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: ubuntu-latest
     permissions:
