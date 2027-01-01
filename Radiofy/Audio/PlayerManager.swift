@@ -392,7 +392,13 @@ final class PlayerManager {
         let target = list[((current + delta) % list.count + list.count) % list.count]
         guard !target.streams.isEmpty else { return }
         currentStationID = target.id
-        startFresh(at: 0)
+        nowPlayingTitle = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            // Skip if another station was picked in the meantime.
+            guard currentStationID == target.id else { return }
+            startFresh(at: 0)
+        }
     }
 
     // MARK: Streaming
