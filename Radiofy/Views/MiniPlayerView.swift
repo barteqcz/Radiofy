@@ -36,9 +36,9 @@ struct MiniPlayerView: View {
                     .id(station.id)
                     .transition(
                         .asymmetric(
-                            insertion: .move(edge: swipeDirection > 0 ? .leading : .trailing)
+                            insertion: .offset(x: swipeDirection > 0 ? -40 : 40)
                                 .combined(with: .opacity),
-                            removal: .move(edge: swipeDirection > 0 ? .trailing : .leading)
+                            removal: .offset(x: swipeDirection > 0 ? 40 : -40)
                                 .combined(with: .opacity)
                         )
                     )
