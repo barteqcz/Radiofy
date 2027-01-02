@@ -21,6 +21,9 @@ struct Station: Identifiable, Codable, Hashable {
     var streams: [StreamSource]
     var logoFileName: String?
     var isFavorite = false
+    /// Position in the Favorites list, independent of the library order.
+    /// Optional so that stations saved by earlier versions still decode.
+    var favoriteOrder: Int?
     var createdAt = Date()
 
     var hue: Double { Station.hue(for: id) }

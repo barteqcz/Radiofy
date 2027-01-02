@@ -43,8 +43,7 @@ struct StationsScreen: View {
     }
 
     private var visibleStations: [Station] {
-        var list = store.stations
-        if mode == .favorites { list = list.filter(\.isFavorite) }
+        var list = mode == .favorites ? store.favorites : store.stations
         let text = query.trimmed
         if !text.isEmpty {
             list = list.filter { $0.name.localizedCaseInsensitiveContains(text) }
@@ -229,7 +228,10 @@ struct StationsScreen: View {
         lastDropTargetID = targetID
 
         withAnimation(.smooth(duration: 0.24)) {
-            store.moveStation(stationID, relativeTo: targetID)
+            switch mode {
+            case .all: store.moveStation(stationID, relativeTo: targetID)
+            case .favorites: store.moveFavorite(stationID, relativeTo: targetID)
+            }
         }
     }
 

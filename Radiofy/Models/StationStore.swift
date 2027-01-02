@@ -34,6 +34,16 @@ final class StationStore {
         stations.first { $0.id == id }
     }
 
+    /// Favorites in their own order. Stations without a position yet keep the library order.
+    var favorites: [Station] {
+        stations.enumerated()
+            .filter { $0.element.isFavorite }
+            .sorted {
+                ($0.element.favoriteOrder ?? .max, $0.offset) < ($1.element.favoriteOrder ?? .max, $1.offset)
+            }
+            .map(\.element)
+    }
+
     func add(_ station: Station) {
         stations.append(station)
         save()
@@ -63,14 +73,52 @@ final class StationStore {
         var reordered = stations
         let movingStation = reordered.remove(at: sourceIndex)
         reordered.insert(movingStation, at: min(targetIndex, reordered.count))
+        // Pin the current Favorites order first, so that this move can't change it.
+        Self.applyFavoriteOrder(favorites.map(\.id), to: &reordered)
         stations = reordered
         save()
     }
 
+    /// Moves a favorite to the position of another one without changing the library order.
+    func moveFavorite(_ stationID: Station.ID, relativeTo targetID: Station.ID) {
+        var ids = favorites.map(\.id)
+        guard stationID != targetID,
+              let sourceIndex = ids.firstIndex(of: stationID),
+              let targetIndex = ids.firstIndex(of: targetID) else { return }
+
+        ids.remove(at: sourceIndex)
+        ids.insert(stationID, at: min(targetIndex, ids.count))
+
+        var updated = stations
+        Self.applyFavoriteOrder(ids, to: &updated)
+        stations = updated
+        save()
+    }
+
+    /// A newly added favorite goes to the end of the Favorites list.
     func toggleFavorite(_ id: Station.ID) {
         guard let index = stations.firstIndex(where: { $0.id == id }) else { return }
-        stations[index].isFavorite.toggle()
+        var ids = favorites.map(\.id)
+        var updated = stations
+        updated[index].isFavorite.toggle()
+
+        if updated[index].isFavorite {
+            ids.append(id)
+        } else {
+            updated[index].favoriteOrder = nil
+            ids.removeAll { $0 == id }
+        }
+
+        Self.applyFavoriteOrder(ids, to: &updated)
+        stations = updated
         save()
+    }
+
+    private static func applyFavoriteOrder(_ ids: [Station.ID], to stations: inout [Station]) {
+        for (position, id) in ids.enumerated() {
+            guard let index = stations.firstIndex(where: { $0.id == id }) else { continue }
+            stations[index].favoriteOrder = position
+        }
     }
 
     // MARK: Logos
