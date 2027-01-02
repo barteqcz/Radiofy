@@ -116,6 +116,9 @@ struct StationsScreen: View {
                         }
                         // Keep rows from stretching too far on iPad and in landscape.
                         .frame(maxWidth: 640)
+                        // Still fill the screen's width, or the scroll view and its
+                        // background shrink to the list in landscape.
+                        .frame(maxWidth: .infinity)
                     }
                 }
                 // Match the floating player accessory's horizontal inset.
