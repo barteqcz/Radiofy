@@ -20,6 +20,9 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .onChange(of: tab, initial: true) { _, newTab in
+            player.stepsThroughFavorites = newTab == .favorites
+        }
         .modifier(MiniPlayerAccessory(
             isEnabled: player.currentStation != nil,
             namespace: playerNamespace

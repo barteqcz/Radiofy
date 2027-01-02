@@ -382,12 +382,17 @@ final class PlayerManager {
         session = nil
     }
 
+    /// Set while the Favorites tab is open, so next and previous stay within favorites.
+    var stepsThroughFavorites = false
+
     func next() { step(1) }
     func previous() { step(-1) }
 
     private func step(_ delta: Int) {
         guard let store, !store.stations.isEmpty else { return }
-        let list = store.stations
+        let favorites = stepsThroughFavorites ? store.favorites : []
+        // With no favorites there is nothing to narrow down to, so use every station.
+        let list = favorites.isEmpty ? store.stations : favorites
         let current = list.firstIndex { $0.id == currentStationID } ?? (delta > 0 ? -1 : 0)
         let target = list[((current + delta) % list.count + list.count) % list.count]
         guard !target.streams.isEmpty else { return }
